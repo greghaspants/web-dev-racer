@@ -1,0 +1,74 @@
+# Builds Web Dev Racer (AssemblyScript -> Wasm -> a single dist/index.html) and serves it on GitHub Pages.
+# Every action is pinned to a full commit SHA (the tag it came from is in the comment). To update one, look up
+# the new release's commit, e.g. `git ls-remote --tags https://github.com/actions/checkout 'v7*'`; for an
+# annotated tag use the SHA on the `^{}` line, which is the commit.
+#
+# One-time setup in the repo: Settings -> Pages -> Build and deployment -> Source: "GitHub Actions".
+# After that, every push to main redeploys. You can also run it by hand from the Actions tab.
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  pull_request:        # builds only, so a broken build shows up before you merge
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deploy at a time; a newer push replaces one that is still waiting.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Bun is the only toolchain: runtime, package manager and script runner (no Node or pnpm).
+      # The install security settings (minimum release age, no dependency lifecycle scripts) live in bunfig.toml.
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
+
+      - run: bun install --frozen-lockfile
+
+      - name: Build (compile Wasm, inline it into dist/index.html)
+        run: bun run build
+
+      - name: Check the build produced a page
+        run: test -s dist/index.html && ! grep -q "__WASM_BASE64__" dist/index.html
+
+      # Loads the built page in headless Chromium, starts a race, drives all four tracks and uses every power-up once.
+      # Fails the run (so nothing deploys) on any page error or Wasm trap. The longer scripts in tests/ stay local.
+      - name: Smoke test (headless Chromium)
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install -r tests/requirements.txt
+          .venv/bin/playwright install --with-deps chromium
+          .venv/bin/python tests/smoke.py
+
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+        if: github.event_name != 'pull_request'
+
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        if: github.event_name != 'pull_request'
+        with:
+          path: dist
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

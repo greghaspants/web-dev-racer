@@ -1,0 +1,10 @@
+# Supply-chain settings for `bun install`. They live here, not as flags in CI, so every install
+# (yours, an agent's, CI's) gets them. Bun does not read pnpm-workspace.yaml or .npmrc for these.
+[install]
+# Only resolve package versions that have been on the registry for at least 7 days (seconds).
+# Applies when resolving (adding or updating a dependency); installing from bun.lock is unaffected.
+minimumReleaseAge = 604800
+
+# Never run lifecycle scripts (preinstall / install / postinstall / prepare) from dependencies.
+# This also overrides `trustedDependencies`, so a package can't opt back in. Nothing here needs them.
+ignoreScripts = true
