@@ -1,7 +1,7 @@
 # AGENTS.md — Web Dev Racer
 
 Notes for whoever (human or AI agent) picks this project up next. Read this first, then `README.md`
-for the player-facing description. Current build: **0.9.23**.
+for the player-facing description. Current build: **0.9.24**.
 
 ## What this is
 
@@ -50,7 +50,7 @@ build.mjs              Runs asc, then replaces the placeholders with the base64 
 assets/fonts/          The three bundled fonts (woff2) + their OFL licenses; see its README
 tests/                 Playwright (Python) browser checks. See "Testing".
 .github/workflows/deploy.yml   GitHub Pages: bun install, bun run build, smoke test, deploy dist/ on push to main
-README.md              Player-facing: features, power-ups, tracks, "New in" changelog per build
+README.md              Player-facing: how to play, difficulty, query string, power-ups, build and tests (no per-build changelog)
 build/, dist/          Generated (git-ignored)
 ```
 
@@ -169,10 +169,10 @@ date) · 30 MERGED (c 0 merged / 1 timed out / 2 conflict) · 31 FLOAT (b waypoi
 `music: 'liquid'`). Each is a closed spline (`ctrl`) plus a road height profile (`prof`), land
 function (`nat`), pads, box rows, kickers, pit, landmarks (`monuments`) and a theme.
 
-### Difficulty (0.9.16)
+### Difficulty (0.9.16, shifted up a level in 0.9.24)
 
-`setDifficulty(0..3)`: 0 dev, 1 staging (the original tuning, default), 2 prod, 3 Friday deploy. It only
-changes CPUs (`k != 0`), and the attract demo always runs at staging (`lv()`). The knobs are the `LV_*`
+`setDifficulty(0..3)`: 0 dev (the original tuning), 1 staging (default; it was `prod`), 2 prod (it was `Friday deploy`), 3 Friday deploy (new, harder than anything before 0.9.24). It only
+changes CPUs (`k != 0`), and the attract demo always runs at index 0 (`lv()`). The knobs are the `LV_*`
 tables next to `rubber()`: top/target speed (`LV_TOP`, via `cpuTop(k)` in both `maxS` and the AI's target),
 speed kept in tight turns (`LV_CORNER`), rubber-banding (`LV_AHEAD`/`LV_BEHIND` beyond `LV_GAP` waypoints),
 corner-exit boosts as a stand-in for drifting (`LV_CB_MIN`/`LV_CB`, counted in `kt.cornerT`), and how long
@@ -181,9 +181,10 @@ card, `#lvup` on the results card.
 
 Tune with `tests/difficulty.py`, which simulates whole races in about a second each by stepping the Wasm
 directly. `debugPace(f)` speeds up the player's autopilot to stand in for a human who drifts (autopilot
-doesn't drift): 1.0 is plain autopilot, ~1.1 is someone who wins on staging nearly every time. Results at
-0.9.16 (3 races per track): pace 1.1 wins 6/12 on prod and 3/12 on Friday deploy; pace 1.0 wins every race
-on dev. Rubber-banding keeps it close even for much faster drivers (pace 1.15: 6/12 and 4/12).
+doesn't drift): 1.0 is plain autopilot, ~1.1 is a good human who drifts well. Results at 0.9.24
+(10 races per track, pace 1.1): wins 17/40 on staging, 9/40 on prod, 4/40 on Friday deploy (3.1 average place);
+on dev a pace-1.1 driver wins 7/12 (3 races per track). Results are noisy; use 10+ races per track. Rubber-banding keeps it
+close even for much faster drivers.
 
 ## Recipes
 
@@ -218,8 +219,8 @@ the minimap, pads, box rows, pit/respawn and that CPUs can finish all 3 laps (au
 
 ### Bump the version
 
-`sed -i 's/Build 0\.9\.23/Build 0.9.24/g' src/index.html` (it's in the header blurb, the initial
-`#ttlTrack` text and `trackTitle()`), then the README title and a new "**New in 0.9.24:**" block.
+`sed -i 's/Build 0\.9\.24/Build 0.9.25/g' src/index.html` (it's in the header blurb, the initial
+`#ttlTrack` text and `trackTitle()`), then the README title. The README has no changelog; if a change alters how the game is played (controls, a power-up, difficulty, a track, a query param), update the matching README section instead.
 `package.json`'s version (1.0.0) is not kept in sync.
 
 ## Testing
@@ -268,7 +269,7 @@ performance) and real human driving; the difficulty numbers come from a sped-up 
 | `force920.py` | git push --force from last place (per track, 3 uses): lands beside the leader on the road | `~18.9` from leader, off-road 0/20, same lap |
 | `models920.py [index]` | draws one `MODELS` entry at six headings on a canvas and saves `tests/out/model_<n>.png` (7 = node_modules) | look at the PNG: readable silhouette, nothing floating |
 | `force921.py [tracks…]` | git push --force doesn't launch you: height above the ground over the next 2 s, 12 pushes per track (stepping the Wasm) | max height ~0–5; a later jump off a real ramp is fine (airborne tick > 10) |
-| `force920_levels.py` | how often it's rolled/used per CPU level, and the player's results | pace 1.1: Friday deploy 6/24 wins (avg 2.46) |
+| `force920_levels.py` | how often it's rolled/used per CPU level, and the player's results | each level's push-force roll rate should rise with the level (dev: 6% in 4th, none in 3rd; Friday deploy: 34% / 14%) |
 | `noptr915.py` | pointer-events: none vs each cursor attack, with an unprotected control | `blocked 1 landed 0` when protected |
 | `float914.py [tracks…\|cpu]` | float: left on each track: straight, 2 s, untouchable, safe landings; CPU use | `off_line 0.0`, `hit 0`, `respawn 0` while floating |
 | `qs913.py` | `?track=`, `?intro=`, `?res=`, auto resolution per device | see table in the script output |
@@ -340,7 +341,7 @@ Decisions that are settled, so don't re-propose the old versions:
   the-middle; the owner reverted it).
 - Each track has its own drum & bass style; the intro and Localhost Loop music stay as they are.
 - The first course on a fresh load is random (unless `?track=`).
-- Difficulty levels (0.9.16) are named after deploy targets: dev / staging / prod / Friday deploy.
+- Difficulty levels (0.9.16) are named after deploy targets: dev / staging / prod / Friday deploy. Since 0.9.24 the default (staging) is the old prod tuning, so `dev` is where the original, gentler game lives.
   Staging is the original tuning and the default; an experienced player wins almost every race there.
 - `pointer-events: none` (0.9.15) blocks every cursor attack (the request named Drag & Drop and Cut & paste; right-
   click, `click()` and Grab & pan were included as the same family), not thrown items.

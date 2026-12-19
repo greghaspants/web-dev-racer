@@ -656,8 +656,8 @@ function updateKart(k: i32, input: i32, pressed: i32): void {
     kt.roulette--;
     if (kt.roulette == 0) {
       kt.item = rollItem(kt.place, kt.model, k);
-      let lvh = k == 0 ? 1 : lv();
-      kt.hold = lvh == 0 ? 140 + <i32>(rnd() * 320.0) : (lvh == 1 ? 60 + <i32>(rnd() * 200.0) : (lvh == 2 ? 35 + <i32>(rnd() * 110.0) : 20 + <i32>(rnd() * 70.0)));
+      let lvh = k == 0 ? 0 : lv();   // how long a CPU sits on an item: shorter on harder levels
+      kt.hold = lvh == 0 ? 60 + <i32>(rnd() * 200.0) : (lvh == 1 ? 35 + <i32>(rnd() * 110.0) : (lvh == 2 ? 20 + <i32>(rnd() * 70.0) : 12 + <i32>(rnd() * 40.0)));
       emit(E_ITEM, k, kt.item, 0);
     }
   }
@@ -844,20 +844,21 @@ function updateKart(k: i32, input: i32, pressed: i32): void {
   progressUpdate(k, kt);
 }
 
-// ---- Difficulty: how good the CPU racers are (yours is never changed). 0 dev, 1 staging (the original
-// tuning), 2 prod, 3 Friday deploy. The attract-mode demo always runs at staging.
+// ---- Difficulty: how good the CPU racers are (yours is never changed). 0 dev (the original tuning, until 0.9.24),
+// 1 staging (the default; the old prod), 2 prod (the old Friday deploy), 3 Friday deploy (new, harder still).
+// The attract-mode demo always runs at index 0.
 let level: i32 = 1;
 export function setDifficulty(d: i32): void { level = d < 0 ? 0 : (d > 3 ? 3 : d); }
 export function getDifficulty(): i32 { return level; }
-const LV_TOP: StaticArray<f32> = [0.95, 1.0, 1.03, 1.065];   // CPU top speed (and their target speed)
-const LV_CORNER: StaticArray<f32> = [0.72, 0.78, 0.84, 0.9]; // how much speed they keep through a tight turn
-const LV_AHEAD: StaticArray<f32> = [0.86, 0.93, 0.97, 1.0];   // easing off when far ahead of you
-const LV_BEHIND: StaticArray<f32> = [1.03, 1.06, 1.08, 1.1];  // pushing when far behind you
-const LV_GAP: StaticArray<f32> = [5, 6, 7, 8];                // how far ahead/behind (waypoints) before either kicks in
+const LV_TOP: StaticArray<f32> = [1.0, 1.03, 1.065, 1.095];   // CPU top speed (and their target speed)
+const LV_CORNER: StaticArray<f32> = [0.78, 0.84, 0.9, 0.95]; // how much speed they keep through a tight turn
+const LV_AHEAD: StaticArray<f32> = [0.93, 0.97, 1.0, 1.0];    // easing off when far ahead of you
+const LV_BEHIND: StaticArray<f32> = [1.06, 1.08, 1.1, 1.12];  // pushing when far behind you
+const LV_GAP: StaticArray<f32> = [6, 7, 8, 9];                // how far ahead/behind (waypoints) before either kicks in
 // corner-exit boosts (a CPU's stand-in for drifting): ticks of steering hard that earn one, and how big
-const LV_CB_MIN: StaticArray<i32> = [9999, 9999, 40, 28];
-const LV_CB: StaticArray<i32> = [0, 0, 28, 40];
-function lv(): i32 { return phase == PH_DEMO ? 1 : level; }
+const LV_CB_MIN: StaticArray<i32> = [9999, 40, 28, 20];
+const LV_CB: StaticArray<i32> = [0, 28, 40, 52];
+function lv(): i32 { return phase == PH_DEMO ? 0 : level; }   // the attract-mode race uses the gentlest tuning
 // Test hook: makes the player's autopilot this much faster, to stand in for a human who drifts (tests/difficulty.py).
 let apPace: f32 = 1.0;
 export function debugPace(f: f32): void { apPace = f; }
@@ -1211,9 +1212,9 @@ function rollEnabled(place: i32): i32 {
 }
 
 // git push --force is the comeback item: only the back of the pack rolls it. You get 10% of the boxes in 4th and
-// 3% in 3rd; a CPU's chance depends on the level (dev never, then staging, prod, Friday deploy)
-const LV_FORCE4: StaticArray<f32> = [0.0, 0.06, 0.13, 0.24];
-const LV_FORCE3: StaticArray<f32> = [0.0, 0.0, 0.04, 0.09];
+// 3% in 3rd; a CPU's chance depends on the level (none on dev, then rising through staging, prod and Friday deploy)
+const LV_FORCE4: StaticArray<f32> = [0.06, 0.13, 0.24, 0.34];
+const LV_FORCE3: StaticArray<f32> = [0.0, 0.04, 0.09, 0.14];
 function forceChance(place: i32, k: i32): f32 {
   if (place < 3) return 0;
   if (k == 0) return place >= 4 ? 0.10 : 0.03;

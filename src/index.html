@@ -118,7 +118,7 @@ header p{margin:0;max-width:64ch;font-size:17px;opacity:.92}
 </style>
 <header>
   <h1>Web Dev Racer</h1>
-  <p>Build 0.9.23: race as a cursor riding a computer mouse. Pick Arrow, Pointer, I-beam or Grab, each with a power-up of its own, down giant scrollbars through a wireframe web page, a pyramid of callbacks, a mountain of commits or a pair of waterfalls, past huge HTML, JS and CSS landmarks, to brand-new drum and bass every race. WebAssembly runs the race and draws every pixel.</p>
+  <p>Build 0.9.24: race as a cursor riding a computer mouse. Pick Arrow, Pointer, I-beam or Grab, each with a power-up of its own, down giant scrollbars through a wireframe web page, a pyramid of callbacks, a mountain of commits or a pair of waterfalls, past huge HTML, JS and CSS landmarks, to brand-new drum and bass every race. WebAssembly runs the race and draws every pixel.</p>
 </header>
 
 <style>
@@ -344,7 +344,7 @@ html.play-lock,html.play-lock body{overflow:hidden;overscroll-behavior:none}
     <div class="title" id="title">
       <div class="card">
         <h2>Web Dev Racer</h2>
-        <p id="ttlTrack">Build 0.9.23 · Localhost Loop · 3 laps</p>
+        <p id="ttlTrack">Build 0.9.24 · Localhost Loop · 3 laps</p>
         <div class="pick" id="pick" role="radiogroup" aria-label="Choose your cursor"></div>
         <div class="lvl"><span class="lvlbl" id="lvlbl">CPUs deploy to</span>
           <div class="lvseg" id="lvseg" role="radiogroup" aria-labelledby="lvlbl"><button data-v="0" role="radio" aria-checked="false">dev</button><button data-v="1" role="radio" aria-checked="true">staging</button><button data-v="2" role="radio" aria-checked="false">prod</button><button data-v="3" role="radio" aria-checked="false">Friday deploy</button></div>
@@ -3656,7 +3656,7 @@ const LAB_ALL = 0xFFFFE; // items 1..19
 let labMask = LAB_ALL;
 try { const v = parseInt(localStorage.getItem('wdr.items'), 10); if (v >= 0 && v <= LAB_ALL) labMask = (v === 0xFFFE || v === 0x1FFFE || v === 0x3FFFE || v === 0x7FFFE) ? LAB_ALL : v & LAB_ALL; } catch {} // older builds' "all on" (before items 16–19) is still all on
 const labCount = () => { let n = 0; for (let i = 1; i <= NITEMS; i++) if (labMask & (1 << i)) n++; return n; };
-const trackTitle = () => `Build 0.9.23 · ${curDef ? curDef.name : ''} · 3 laps · CPUs on ${LEVELS[cpuLevel].name}` + (labMask === LAB_ALL ? '' : ` · Lab: ${labCount()} of ${NITEMS} power-ups`);
+const trackTitle = () => `Build 0.9.24 · ${curDef ? curDef.name : ''} · 3 laps · CPUs on ${LEVELS[cpuLevel].name}` + (labMask === LAB_ALL ? '' : ` · Lab: ${labCount()} of ${NITEMS} power-ups`);
 let curDef = null;
 function labApply() {
   if (wasm) wasm.setItemMask(labMask);
@@ -3694,10 +3694,10 @@ function paramTrack() {
 }
 // ---- difficulty: how good the CPUs are (?cpu=dev|staging|prod|friday, or 0–3; remembered in the browser) ----
 const LEVELS = [
-  { name: 'dev', what: 'CPUs take it easy, hold back when they\'re ahead and dither with items.' },
-  { name: 'staging', what: 'The original tuning: fair, and a little forgiving.' },
-  { name: 'prod', what: 'Quicker CPUs that corner well, boost out of bends and fire items promptly.' },
-  { name: 'Friday deploy', what: 'Fastest CPUs, sharp in corners, relentless when you pull away. Good luck.' },
+  { name: 'dev', what: 'The original tuning: fair, and a little forgiving.' },
+  { name: 'staging', what: 'Quicker CPUs that corner well, boost out of bends and fire items promptly.' },
+  { name: 'prod', what: 'Fast CPUs that keep their speed through corners, push hard when you pull away and use comeback items.' },
+  { name: 'Friday deploy', what: 'The fastest CPUs, near-perfect in corners, relentless and full of comeback items. Good luck.' },
 ];
 function paramLevel() {
   const v = (QS.get('cpu') || QS.get('difficulty') || '').trim().toLowerCase();

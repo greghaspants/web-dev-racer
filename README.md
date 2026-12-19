@@ -1,4 +1,4 @@
-# Web Dev Racer — build 0.9.23
+# Web Dev Racer — build 0.9.24
 
 > Picking this project up to work on it? Start with **[AGENTS.md](AGENTS.md)**: architecture, recipes (adding a power-up or track), tests in `tests/`, and the design decisions so far.
 
@@ -51,10 +51,10 @@ Starting a race opens the full-screen race view (on desktop too). There's a skip
 
 | Level | CPUs |
 |---|---|
-| `dev` | ~5% slower, slow down more in corners, wait for you when they're ahead, dither with items |
-| `staging` | The original tuning (default) |
-| `prod` | ~3% faster, keep more speed through corners, boost out of bends, fire items promptly |
-| `Friday deploy` | ~6.5% faster, corner hard, boost out of bends, and push hard when you pull away |
+| `dev` | The original tuning: fair, a little forgiving. Slower in corners, ease off when ahead, dither with items |
+| `staging` (default) | ~3% faster, keep more speed through corners, boost out of bends, fire items promptly |
+| `prod` | ~6.5% faster, corner hard, boost out of bends, push hard when you pull away, roll comeback items often |
+| `Friday deploy` | ~9.5% faster, near-perfect in corners, relentless when you pull away, lots of comeback items |
 
 After a win, the results screen offers to race the next level up.
 
