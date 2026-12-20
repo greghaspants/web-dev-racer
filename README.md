@@ -1,4 +1,4 @@
-# Web Dev Racer — build 0.9.24
+# Web Dev Racer — build 0.9.26
 
 > Picking this project up to work on it? Start with **[AGENTS.md](AGENTS.md)**: architecture, recipes (adding a power-up or track), tests in `tests/`, and the design decisions so far.
 
@@ -104,7 +104,8 @@ table of what each should print. Nothing here has been run on a real tablet.
 | --- | --- |
 | `assembly/index.ts` | The Wasm module: sim (karts, items, race), voxel terrain renderer, sky, depth-tested sprites and particles |
 | `src/index.html` | The page and the JS host: the track definitions and their painters (heightmap, colour, terrain types), the 3D box-model sprite atlas, the Web Audio synth and music generator, HUD, input, a JS port of the terrain renderer |
-| `build.mjs` | Compiles the Wasm with `asc` and inlines it and the fonts into the page |
+| `build.mjs` | Compiles the Wasm with `asc`, inlines it and the fonts into the page, adds the link-preview (Open Graph) tags and copies `assets/og.png` to `dist/` |
+| `assets/og.png` | The 1200×630 link-preview image (regenerate with `python3 tests/og_image.py`) |
 | `assets/fonts/` | DM Sans, JetBrains Mono and Pixelify Sans (latin, variable weight, SIL OFL) with their license texts |
 
 ## How a frame works
@@ -167,4 +168,4 @@ The builder does the rest. The world is `WORLD` × `WORLD` and must match `TEX` 
 
 ## Next
 
-Gamepad support, sound for the rivals' engines.
+Sound for the rivals' engines.

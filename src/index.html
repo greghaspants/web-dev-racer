@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Web Dev Racer</title>
 <meta name="description" content="A pixel-art racing game drawn by WebAssembly onto a canvas, where mouse cursors race on computer mice down roads shaped like giant scrollbars, on four web-development themed tracks: a wireframe web page, a dark code editor shaped like a callback pyramid, a mountain covered in a GitHub-style contribution graph and commit-graph trees with a big jump off the summit, and a water course with rubber ducks where you ride off the top of one waterfall and drive through another. You race against three rivals with keyboard or touch, drift, hop and use items that parody web development, past giant landmarks of HTML tags, JavaScript functions and CSS rules, to randomly generated jungle and liquid drum and bass. An opening cutscene with lore introduces the four cursor racers and their power-ups. Also a kart racer, voxel space demo, WebAssembly canvas game.">
+<!--__OG__-->
 <style>
 /*__FONTS__*/
 :root{color-scheme:light dark;--bg:light-dark(#2a56e0,#0c1844);--win:light-dark(#f5f6fa,#161a26);--bar:light-dark(#e2e5ee,#0e111a);--ink:light-dark(#16181f,#e8ebf3);--mute:light-dark(#596070,#9aa1b3);--line:light-dark(#d2d6e0,#2a3042);--acc:#ffd23f;--pick:light-dark(#2a56e0,#ffd23f);--px:"Pixelify Sans",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
@@ -118,7 +119,7 @@ header p{margin:0;max-width:64ch;font-size:17px;opacity:.92}
 </style>
 <header>
   <h1>Web Dev Racer</h1>
-  <p>Build 0.9.24: race as a cursor riding a computer mouse. Pick Arrow, Pointer, I-beam or Grab, each with a power-up of its own, down giant scrollbars through a wireframe web page, a pyramid of callbacks, a mountain of commits or a pair of waterfalls, past huge HTML, JS and CSS landmarks, to brand-new drum and bass every race. WebAssembly runs the race and draws every pixel.</p>
+  <p>Build 0.9.26: race as a cursor riding a computer mouse. Pick Arrow, Pointer, I-beam or Grab, each with a power-up of its own, down giant scrollbars through a wireframe web page, a pyramid of callbacks, a mountain of commits or a pair of waterfalls, past huge HTML, JS and CSS landmarks, to brand-new drum and bass every race. WebAssembly runs the race and draws every pixel.</p>
 </header>
 
 <style>
@@ -163,6 +164,15 @@ header p{margin:0;max-width:64ch;font-size:17px;opacity:.92}
 .gohint[hidden]{display:none!important}
 /* desktop only: tells you the key for the item you're holding, until you've used a few */
 .keyhint{display:none;position:absolute;left:50%;bottom:11%;transform:translateX(-50%);z-index:5;padding:.5em .9em;border-radius:12px;background:rgba(14,18,32,.82);border:2px solid #ffd23f;color:#fff;font:700 clamp(13px,2.4cqw,20px)/1.25 "DM Sans",system-ui,sans-serif;white-space:nowrap;pointer-events:none;animation:ghint 1s ease-in-out infinite}
+html.pad .keyhint:not([hidden]){display:block}
+.keyhint kbd.pb{border-radius:50%;padding:.1em .45em;background:#3b82f6;border-color:#1d4ed8;color:#fff}
+html.pad .pads,html.pad .touchnote{display:none!important}
+html.pad .gohint{display:none!important}
+html:not(.pad) #padlegend,html:not(.pad) .padnote{display:none!important}
+html.pad #legend{display:none!important}
+html.pad .win.big #padlegend{display:flex}
+.padnote{margin:.6em 0 0;font:600 13px/1.3 "DM Sans",system-ui,sans-serif;opacity:.8}
+.legend kbd.pb{border-radius:50%;min-width:1.5em;text-align:center}
 .keyhint kbd{font:700 .9em var(--mono);padding:.15em .5em;border-radius:5px;background:#ffd23f;border:1px solid #b8921a;border-bottom-width:2px;color:#16181f}
 html:not(.touch) .keyhint:not([hidden]){display:block}
 @keyframes ghint{50%{transform:translateX(-50%) scale(1.06)}}
@@ -338,13 +348,14 @@ html.play-lock,html.play-lock body{overflow:hidden;overscroll-behavior:none}
         <ol class="board" id="board"></ol>
         <p class="lvup" id="lvup" hidden><span id="lvupT"></span> <button class="go alt" id="lvupB" type="button"></button></p>
         <div class="btns"><button class="go" id="again">Race again</button><button class="go alt" id="next">Next track</button></div>
+        <p class="padnote">Gamepad: <b>A</b> race again · <b>X</b> next track · <b>Y</b> next level up (when offered)</p>
         <p class="fine">Accessibility drops for every wall you hit. SEO counts drift boosts and items used. Don't think about it too hard.</p>
       </div>
     </div>
     <div class="title" id="title">
       <div class="card">
         <h2>Web Dev Racer</h2>
-        <p id="ttlTrack">Build 0.9.24 · Localhost Loop · 3 laps</p>
+        <p id="ttlTrack">Build 0.9.26 · Localhost Loop · 3 laps</p>
         <div class="pick" id="pick" role="radiogroup" aria-label="Choose your cursor"></div>
         <div class="lvl"><span class="lvlbl" id="lvlbl">CPUs deploy to</span>
           <div class="lvseg" id="lvseg" role="radiogroup" aria-labelledby="lvlbl"><button data-v="0" role="radio" aria-checked="false">dev</button><button data-v="1" role="radio" aria-checked="true">staging</button><button data-v="2" role="radio" aria-checked="false">prod</button><button data-v="3" role="radio" aria-checked="false">Friday deploy</button></div>
@@ -371,6 +382,11 @@ html.play-lock,html.play-lock body{overflow:hidden;overscroll-behavior:none}
     <span><kbd>Space</kbd> Drift <i>(hold, release to boost)</i></span><span><kbd>C</kbd> Hop</span>
     <span class="use"><kbd>E</kbd><kbd>X</kbd><kbd>Enter</kbd> Use item</span>
     <span><kbd>M</kbd> Sound</span><span><kbd>P</kbd> Autopilot</span><span><kbd>Esc</kbd> Exit</span>
+  </div>
+  <div class="legend" id="padlegend" aria-label="Gamepad controls">
+    <span><kbd class="pb">A</kbd><kbd>RT</kbd> Gas</span><span><kbd class="pb">B</kbd><kbd>LT</kbd> Brake</span><span><kbd>Stick</kbd><kbd>D-pad</kbd> Steer</span>
+    <span><kbd>RB</kbd> Drift <i>(hold, release to boost)</i></span><span><kbd class="pb">Y</kbd> Hop</span>
+    <span class="use"><kbd class="pb">X</kbd><kbd>LB</kbd> Use item</span><span><kbd>View</kbd> Autopilot</span><span><kbd>Esc</kbd> Exit</span>
   </div>
   <p class="touchnote">Gas is automatic. Hold Drift while steering, let go for a boost.</p>
   <p class="keys"><kbd>↑</kbd> <kbd>W</kbd> gas · <kbd>↓</kbd> <kbd>S</kbd> brake · <kbd>←</kbd><kbd>→</kbd> steer · hold <kbd>Space</kbd> to drift, let go to boost · <kbd>C</kbd> hop · <kbd>E</kbd> item · <kbd>M</kbd> sound · <kbd>F</kbd> full screen · <kbd>P</kbd> autopilot · <kbd>`</kbd> inspector</p>
@@ -542,7 +558,7 @@ let wasm, mem, U32, F32, I32, U16, img, imgKey = '', colOffs = [], hgtOffs = [];
 let T = null; // the current track
 let itemTips = 0; // times you've used an item with a key; the "Press E" sign stops after 3, and stays gone on later visits
 try { itemTips = +localStorage.getItem('wdr.itemtips') || 0; } catch {}
-let last = 0, acc = 0, keys = 0, pads = 0, touchMode = false, gotInput = false, frames = 0, mapBase, racing = false, live = false, lastDrift = 0;
+let last = 0, acc = 0, keys = 0, pads = 0, touchMode = false, padMode = false, gotInput = false, frames = 0, mapBase, racing = false, live = false, lastDrift = 0;
 let toastT = 0, pagedT = 0, countT = 0, resultsAt = 0, dragged = 0;
 
 // The racers are cursors. Kart 0 is whichever one you pick; the CPU drives the other three.
@@ -2495,7 +2511,7 @@ function onEvent(type, a, b, c) {
         20: `You overrode ${ch(a).name}.`,
       }[b] : null;
       if (msg) toast(msg);
-      if (me) { shakeStage(); Sound.hit(); } else if (c === 0) Sound.confirm();
+      if (me) { shakeStage(); Sound.hit(); rumble(260, 0.9, 0.5); } else if (c === 0) Sound.confirm();
       break;
     }
     case 6: if (me && b >= 2) { toast(b === 3 ? 'Final build' : `Build ${b}/3`, 1600); if (b === 3) Sound.finalLap(); else Sound.lap(); } break;
@@ -2551,7 +2567,7 @@ function onEvent(type, a, b, c) {
       break;
     case 10: if (me) { showPaged(); Sound.pager(); } else toast(`${ch(a).name} got paged at 3 a.m.`); break;
     case 11: if (me) { toast(b === 1 ? T.def.fall : 'Reverting to last known good state…', b === 1 ? 3200 : 2400); Sound.respawn(); } break;
-    case 12: if (me) Sound.bonk(); break;
+    case 12: if (me) { Sound.bonk(); rumble(90, 0.25, 0.6); } break;
     case 13: if (me) Sound.pad(); break;
     case 14:
       if (T.water && b > 30) { // off the falls and into the pool
@@ -2665,7 +2681,7 @@ function showResults() {
 let slotText = '';
 function hud() {
   $('gohint').hidden = !(live && !gotInput && !st.ap && !wasm.kDone(0) && $('title').hidden && $('results').hidden);
-  $('keyhint').hidden = !(live && !touchMode && itemTips < 3 && wasm.kItem(0) > 0 && wasm.kRoulette(0) === 0 && !wasm.kDone(0) && $('title').hidden && $('results').hidden);
+  $('keyhint').hidden = !(live && (padMode || !touchMode) && itemTips < 3 && wasm.kItem(0) > 0 && wasm.kRoulette(0) === 0 && !wasm.kDone(0) && $('title').hidden && $('results').hidden);
   const place = wasm.kPlace(0), lap = Math.min(3, Math.max(1, wasm.kLap(0)));
   $('place').firstChild.textContent = ORD[place - 1];
   $('lap').textContent = wasm.kDone(0) ? 'Shipped' : lap === 3 ? 'Final build' : `Build ${lap}/3`;
@@ -2862,7 +2878,7 @@ function layoutBig() {
     const vw = win.clientWidth - px('paddingLeft') - px('paddingRight'), vh = win.clientHeight - px('paddingTop') - px('paddingBottom');
     const land = vw > vh * 1.05, pads = $('pads'), padsOn = getComputedStyle(pads).display !== 'none';
     win.classList.toggle('ovl', land);
-    const lg = $('legend'), lgH = getComputedStyle(lg).display !== 'none' ? lg.offsetHeight : 0;
+    const lg = $(padMode ? 'padlegend' : 'legend'), lgH = getComputedStyle(lg).display !== 'none' ? lg.offsetHeight : 0;
     const aw = vw, ah = Math.max(120, vh - (!land && padsOn ? pads.offsetHeight : 0) - lgH);
     a = Math.min(2.1, Math.max(0.66, aw / ah));
     let w = aw, h = aw / a; if (h > ah) { h = ah; w = h * a; }
@@ -2944,27 +2960,106 @@ addEventListener('keydown', e => {
   const k = KEYMAP[e.code];
   if (!k) return;
   e.preventDefault();
-  touchMode = false; gotInput = true;
+  touchMode = false; gotInput = true; setPadMode(false);
   Sound.init();
   if (!$('title').hidden && (k === 'up' || k === 'item')) { startRace(); return; }
   if (k === 'item' && live && wasm.kItem(0) > 0 && wasm.kRoulette(0) === 0 && !e.repeat) { itemTips++; try { localStorage.setItem('wdr.itemtips', itemTips); } catch {} }
   keys |= IN[k]; latch |= IN[k] & (IN.item | IN.hop); // a quick tap still lasts one frame
 });
 addEventListener('keyup', e => { const k = KEYMAP[e.code]; if (k) keys &= ~IN[k]; });
-addEventListener('blur', () => { keys = 0; pads = 0; });
+addEventListener('blur', () => { keys = 0; pads = 0; padBits = 0; });
 document.querySelectorAll('[data-k]').forEach(b => {
   const bit = IN[b.dataset.k];
   const off = () => { pads &= ~bit; b.classList.remove('on'); };
   b.addEventListener('pointerdown', e => {
-    e.preventDefault(); touchMode = true; gotInput = true; Sound.init();
+    e.preventDefault(); touchMode = true; gotInput = true; setPadMode(false); Sound.init();
     try { b.setPointerCapture(e.pointerId); } catch {}
     pads |= bit; latch |= bit & (IN.item | IN.hop); b.classList.add('on');
   });
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, off);
   b.addEventListener('contextmenu', e => e.preventDefault());
 });
+// ---- gamepads (Gamepad API; Xbox, PlayStation, Switch Pro and most others use the "standard" layout).
+// A / RT gas · B / LT brake · left stick or D-pad steer · RB drift (hold, release to boost) · X / LB item · Y hop ·
+// View (Back/Select/Share) autopilot · Menu (Start) starts a race. The stick steers in proportion: half-way over
+// steers every other frame. Polled once a frame; no events to miss, and several pads all count.
+const PB = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, lt: 6, rt: 7, view: 8, menu: 9, up: 12, down: 13, left: 14, right: 15 };
+let padBits = 0, padHeld = 0, padSteer = 0, padMenuAt = 0, padMenuWas = '';
+const padDown = (gp, i) => { const b = gp.buttons[i]; return !!b && (b.pressed || b.value > 0.5); };
+function setPadMode(on) {
+  if (on === padMode) return;
+  padMode = on;
+  document.documentElement.classList.toggle('pad', on);
+  $('keyhint').innerHTML = on ? 'Press <kbd class="pb">X</kbd> to use item' : 'Press <kbd>E</kbd> to use item';
+  if (big) requestAnimationFrame(layoutBig);
+}
+function rumble(ms, strong, weak) {
+  if (!padMode || !navigator.getGamepads) return;
+  for (const gp of navigator.getGamepads()) {
+    try { gp?.vibrationActuator?.playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak }); } catch {}
+  }
+}
+function pollPads() {
+  let held = 0, sx = 0;
+  const list = navigator.getGamepads ? navigator.getGamepads() : [];
+  for (const gp of list) {
+    if (!gp || !gp.connected) continue;
+    for (let i = 0; i < 16; i++) if (padDown(gp, i)) held |= 1 << i;
+    const x = gp.axes[0] || 0;
+    if (Math.abs(x) > Math.abs(sx)) sx = x;
+  }
+  const fresh = held & ~padHeld; // pressed since last frame
+  padHeld = held;
+  const on = i => (held >> i) & 1, tap = i => (fresh >> i) & 1;
+  // menus: only a fresh press counts, and not in the first moments, so holding gas over the finish line doesn't restart
+  const menu = introOn ? 'intro' : !$('title').hidden ? 'title' : !$('results').hidden ? 'results' : '';
+  if (menu !== padMenuWas) { padMenuWas = menu; padMenuAt = performance.now(); }
+  const settled = performance.now() - padMenuAt > 700;
+  if (fresh || Math.abs(sx) > 0.5) { if (!padMode) setPadMode(true); touchMode = false; gotInput = true; }
+  if (!padMode) { padBits = 0; return; }
+
+  if (introOn) { if (fresh) Intro.end(); padBits = 0; return; }
+  if (menu === 'title') { if (settled && (tap(PB.a) || tap(PB.menu) || tap(PB.x))) startRace(); padBits = 0; return; }
+  if (menu === 'results') {
+    if (settled) {
+      if (tap(PB.a) || tap(PB.menu)) $('again').click();
+      else if (tap(PB.x)) $('next').click();
+      else if (tap(PB.y) && !$('lvup').hidden) $('lvupB').click();
+    }
+    padBits = 0; return;
+  }
+  if (tap(PB.view)) { st.ap = !st.ap; syncUI(); }
+
+  let bits = 0;
+  if (on(PB.a) || on(PB.rt)) bits |= IN.up;
+  if (on(PB.b) || on(PB.lt)) bits |= IN.down;
+  if (on(PB.rb)) bits |= IN.drift;
+  if (on(PB.x) || on(PB.lb)) bits |= IN.item;
+  if (on(PB.y)) bits |= IN.hop;
+  if (tap(PB.x) || tap(PB.lb)) {
+    latch |= IN.item;
+    if (live && wasm.kItem(0) > 0 && wasm.kRoulette(0) === 0) { itemTips++; try { localStorage.setItem('wdr.itemtips', itemTips); } catch {} }
+  }
+  if (tap(PB.y)) latch |= IN.hop;
+  // steering: the D-pad is full lock; the stick past a small dead zone steers in proportion (a duty cycle)
+  if (on(PB.left)) bits |= IN.left;
+  else if (on(PB.right)) bits |= IN.right;
+  else {
+    const amt = Math.min(1, Math.max(0, (Math.abs(sx) - 0.18) / 0.62));
+    padSteer += amt;
+    if (padSteer >= 1) { padSteer -= 1; bits |= sx < 0 ? IN.left : IN.right; }
+    if (amt === 0) padSteer = 0;
+  }
+  padBits = bits;
+}
+addEventListener('gamepadconnected', e => {
+  setPadMode(true); gotInput = true;
+  toast(`Gamepad connected. A gas · B brake · RB drift · X item · Y hop`, 3600);
+});
+addEventListener('gamepaddisconnected', () => { padBits = 0; padHeld = 0; if (!navigator.getGamepads || ![...navigator.getGamepads()].some(g => g && g.connected)) setPadMode(false); });
+
 function inputBits() {
-  let bits = keys | pads | latch;
+  let bits = keys | pads | latch | padBits;
   if (touchMode && !(bits & IN.down)) bits |= IN.up; // gas is automatic on touch
   if (st.ap) bits |= IN.auto;
   return bits;
@@ -2972,6 +3067,7 @@ function inputBits() {
 
 // ================================================================ the loop
 function frame(now) {
+  pollPads();
   if (introOn) { last = now; requestAnimationFrame(frame); return; } // the intro covers the window
   const dt = Math.min(now - last, 250);
   last = now;
@@ -3656,7 +3752,7 @@ const LAB_ALL = 0xFFFFE; // items 1..19
 let labMask = LAB_ALL;
 try { const v = parseInt(localStorage.getItem('wdr.items'), 10); if (v >= 0 && v <= LAB_ALL) labMask = (v === 0xFFFE || v === 0x1FFFE || v === 0x3FFFE || v === 0x7FFFE) ? LAB_ALL : v & LAB_ALL; } catch {} // older builds' "all on" (before items 16–19) is still all on
 const labCount = () => { let n = 0; for (let i = 1; i <= NITEMS; i++) if (labMask & (1 << i)) n++; return n; };
-const trackTitle = () => `Build 0.9.24 · ${curDef ? curDef.name : ''} · 3 laps · CPUs on ${LEVELS[cpuLevel].name}` + (labMask === LAB_ALL ? '' : ` · Lab: ${labCount()} of ${NITEMS} power-ups`);
+const trackTitle = () => `Build 0.9.26 · ${curDef ? curDef.name : ''} · 3 laps · CPUs on ${LEVELS[cpuLevel].name}` + (labMask === LAB_ALL ? '' : ` · Lab: ${labCount()} of ${NITEMS} power-ups`);
 let curDef = null;
 function labApply() {
   if (wasm) wasm.setItemMask(labMask);

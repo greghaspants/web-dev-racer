@@ -1,7 +1,7 @@
 # AGENTS.md — Web Dev Racer
 
 Notes for whoever (human or AI agent) picks this project up next. Read this first, then `README.md`
-for the player-facing description. Current build: **0.9.24**.
+for the player-facing description. Current build: **0.9.26**.
 
 ## What this is
 
@@ -219,7 +219,7 @@ the minimap, pads, box rows, pit/respawn and that CPUs can finish all 3 laps (au
 
 ### Bump the version
 
-`sed -i 's/Build 0\.9\.24/Build 0.9.25/g' src/index.html` (it's in the header blurb, the initial
+`sed -i 's/Build 0\.9\.26/Build 0.9.27/g' src/index.html` (it's in the header blurb, the initial
 `#ttlTrack` text and `trackTitle()`), then the README title. The README has no changelog; if a change alters how the game is played (controls, a power-up, difficulty, a track, a query param), update the matching README section instead.
 `package.json`'s version (1.0.0) is not kept in sync.
 
@@ -227,7 +227,7 @@ the minimap, pads, box rows, pit/respawn and that CPUs can finish all 3 laps (au
 
 There are two layers, both Python Playwright against the real built `dist/index.html` in headless Chromium:
 
-1. **`tests/smoke.py` is the gate, and the only script that asserts.** It prints `ok`/`FAIL` lines and exits
+1. **`tests/smoke.py` is the gate.** (`tests/gamepad925.py` also asserts and runs in CI right after it.) It prints `ok`/`FAIL` lines and exits
    non-zero on failure. It starts a race through the UI, then steps the Wasm directly for 15 s on each of the
    four tracks and uses every power-up once, failing on any page error or Wasm trap (~10 s locally). **CI runs
    it** (the "Smoke test" step in `deploy.yml`, between the build check and the Pages upload), so a broken
@@ -251,6 +251,7 @@ performance) and real human driving; the difficulty numbers come from a sped-up 
 
 | Script | Checks | Healthy output |
 |---|---|---|
+| **`gamepad925.py`** | **CI (asserts):** a fake standard pad (stubbed `navigator.getGamepads`) starts a race with A, drives, steers in proportion, uses an item with X, swaps the hint and legend to pad glyphs, View toggles autopilot, results card ignores a press in its first 700 ms then A races again, a key press returns to keyboard mode | all `ok`, exit 0 |
 | **`smoke.py`** | **CI gate (asserts):** bundled fonts load, no requests to other hosts, race starts, 4 tracks × 15 s, every power-up used once, no page errors | all `ok`, exit 0 |
 | `keyhint920.py` | Desktop "Press E to use item" sign (`#keyhint`): shows when holding an item, gone after 3 key uses, never on touch | `[True, True, True, False]`; phone/iPad never |
 | `flow9.py` | Intro, skip, title, a race starts | `racing tick … speed 3.3`, `no errors` |
@@ -293,6 +294,8 @@ Testing tips learned the hard way:
 placeholder was replaced, runs `tests/smoke.py` (a pip-installed, version-pinned Playwright in a venv; see `tests/requirements.txt`), and deploys `dist/` with `actions/deploy-pages`. PRs only build. **Every action is pinned to a full commit SHA** (tag in a trailing comment); to bump one, `git ls-remote --tags https://github.com/<owner>/<repo> 'v7*'` and use the `^{}` (peeled) line's SHA when the tag is annotated. Bun comes from `oven-sh/setup-bun` with an explicit `bun-version` (keep it equal to `packageManager` in `package.json`). Lockfile is `bun.lock` (commit it).
 
 **Install security lives in `bunfig.toml`, not in CI flags or workflow YAML:** `minimumReleaseAge` (7 days; only matters when resolving a new or updated dependency) and `ignoreScripts = true` (no dependency lifecycle scripts, even for `trustedDependencies`). Bun doesn't read `pnpm-workspace.yaml` or `.npmrc` for these, so don't move them there. To add a brand-new package version younger than 7 days, add it to `minimumReleaseAgeExcludes` deliberately and say why. `build.mjs` runs AssemblyScript in-process (`import * as asc from 'assemblyscript/asc'`), so the build needs no `npx`/child process.
+
+**Dependabot** (`.github/dependabot.yml`) opens weekly PRs for Bun (`package.json`/`bun.lock`), the SHA-pinned GitHub Actions and the pip pin in `tests/requirements.txt`. Each has a 7-day `cooldown` (14 for Bun majors) that matches `minimumReleaseAge`. It's needed separately because CI installs with `--frozen-lockfile` (Bun's age check never runs on a Dependabot PR) and Bun doesn't manage Actions or pip. Cooldown doesn't delay security updates. Every Dependabot PR runs the smoke test; review the PR before merging, since a merge to `main` deploys.
 One-time repo setup: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 
 `dist/index.html` is the whole site, so it can also be hosted anywhere static or opened from disk. Hosts that
@@ -322,6 +325,30 @@ sit the page in a sandboxed frame may not pass query-string shortcuts (`?track=`
   expired. Stationary hazards must collide from age 0.
 - Stale comments: the header of `index.ts` still says "build 0.3", and `E_BOX`'s comment mentions the
   old quiz boxes.
+
+### Gamepads (0.9.25)
+
+All in `src/index.html` (no Wasm change): `pollPads()` runs at the top of every `frame()` (also during the intro), reads
+`navigator.getGamepads()` with the standard-mapping button numbers in `PB`, and produces `padBits`, which `inputBits()`
+ORs in with keys and touch pads. Fresh presses (edge-detected against `padHeld`) go through `latch` for item/hop, like a
+key tap. The stick steers by duty cycle (`padSteer`): the input bits are digital, so half deflection steers on about half
+the frames. Menus (intro, title, results) only take fresh presses, and the title/results ignore presses for 700 ms after
+they appear (`padMenuAt`) so held gas can't restart a race. `setPadMode(on)` toggles `html.pad`, which swaps
+`#legend` for `#padlegend`, shows `.padnote` lines, swaps the item hint's glyph, and hides the touch pads and tap hint;
+any key or touch calls `setPadMode(false)`. `rumble()` uses `vibrationActuator.playEffect('dual-rumble')` on hits and
+wall bonks. A pad press is not a user gesture, so it can't unlock audio or enter browser full screen; the big view and
+the sound pill still work.
+
+### Link preview (0.9.26)
+
+`src/index.html` has a `<!--__OG__-->` marker; `build.mjs` swaps in the Open Graph and Twitter tags. Crawlers (LinkedIn, Slack,
+iMessage) need an **absolute** image URL, so `og:image`, `og:url` and the large-image card are only emitted when the `SITE_URL`
+env var is set. CI sets it from `configure-pages`' `base_url` output (so a custom domain just works; that step is skipped on
+pull requests, so PR builds have text-only tags). Local builds and the claude.ai artifact are text-only too. The image is
+`assets/og.png`, copied to `dist/og.png` on every build. `tests/og_image.py` regenerates it from a real race frame plus a title
+panel (the frame varies run to run: look at the PNG and re-run if it's a bad moment). To test the tags:
+`SITE_URL=https://example.github.io/repo bun run build` and grep `dist/index.html` for `og:`. After the first deploy, paste the
+URL into LinkedIn's Post Inspector to refresh its cache.
 
 ## Product decisions so far
 
