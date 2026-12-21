@@ -39,11 +39,18 @@ jobs:
 
       - run: bun install --frozen-lockfile
 
+      # Gives the real Pages address (github.io/<repo>/ or a custom domain) for the link-preview tags. Skipped on pull requests.
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+        id: pages
+        if: github.event_name != 'pull_request'
+
       - name: Build (compile Wasm, inline it into dist/index.html)
         run: bun run build
+        env:
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
 
       - name: Check the build produced a page
-        run: test -s dist/index.html && ! grep -q "__WASM_BASE64__" dist/index.html
+        run: test -s dist/index.html && test -s dist/og.png && ! grep -q "__WASM_BASE64__\|__OG__" dist/index.html
 
       # Loads the built page in headless Chromium, starts a race, drives all four tracks and uses every power-up once.
       # Fails the run (so nothing deploys) on any page error or Wasm trap. The longer scripts in tests/ stay local.
@@ -53,14 +60,13 @@ jobs:
           .venv/bin/pip install -r tests/requirements.txt
           .venv/bin/playwright install --with-deps chromium
           .venv/bin/python tests/smoke.py
-
-      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
-        if: github.event_name != 'pull_request'
+          .venv/bin/python tests/gamepad925.py
 
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         if: github.event_name != 'pull_request'
         with:
           path: dist
+          retention-days: 1   # the deployed site is what matters; keep Actions storage near zero
 
   deploy:
     if: github.event_name != 'pull_request'
