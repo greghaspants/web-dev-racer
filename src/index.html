@@ -119,7 +119,7 @@ header p{margin:0;max-width:64ch;font-size:17px;opacity:.92}
 </style>
 <header>
   <h1>Web Dev Racer</h1>
-  <p>Build 0.9.27: race as a cursor riding a computer mouse. Pick Arrow, Pointer, I-beam or Grab, each with a power-up of its own, down giant scrollbars through a wireframe web page, a pyramid of callbacks, a mountain of commits or a pair of waterfalls, past huge HTML, JS and CSS landmarks, to brand-new drum and bass every race. WebAssembly runs the race and draws every pixel.</p>
+  <p>Build 1.0.0: race as a cursor riding a computer mouse. Pick Arrow, Pointer, I-beam or Grab, each with a power-up of its own, down giant scrollbars through a wireframe web page, a pyramid of callbacks, a mountain of commits or a pair of waterfalls, past huge HTML, JS and CSS landmarks, to brand-new drum and bass every race. WebAssembly runs the race and draws every pixel.</p>
 </header>
 
 <style>
@@ -162,9 +162,9 @@ header p{margin:0;max-width:64ch;font-size:17px;opacity:.92}
 .touch .gohint{display:block}
 .win.big.ovl .gohint{bottom:13%}
 .gohint[hidden]{display:none!important}
-/* desktop only: tells you the key for the item you're holding, until you've used a few */
-.keyhint{display:none;position:absolute;left:50%;bottom:11%;transform:translateX(-50%);z-index:5;padding:.5em .9em;border-radius:12px;background:rgba(14,18,32,.82);border:2px solid #ffd23f;color:#fff;font:700 clamp(13px,2.4cqw,20px)/1.25 "DM Sans",system-ui,sans-serif;white-space:nowrap;pointer-events:none;animation:ghint 1s ease-in-out infinite}
-html.pad .keyhint:not([hidden]){display:block}
+/* desktop and gamepad: sits in the item slot next to the power-up's name, tells you the key until you've used a few items */
+.keyhint{display:none;margin-left:.8em;padding:.05em .45em;border-radius:6px;background:rgba(255,210,63,.16);color:#fff;font:700 .8em "DM Sans",system-ui,sans-serif;vertical-align:middle;animation:khp 1s ease-in-out infinite}
+html.pad .keyhint:not([hidden]){display:inline-block}
 .keyhint kbd.pb{border-radius:50%;padding:.1em .45em;background:#3b82f6;border-color:#1d4ed8;color:#fff}
 html.pad .pads,html.pad .touchnote{display:none!important}
 html.pad .gohint{display:none!important}
@@ -174,8 +174,9 @@ html.pad .win.big #padlegend{display:flex}
 .padnote{margin:.6em 0 0;font:600 13px/1.3 "DM Sans",system-ui,sans-serif;opacity:.8}
 .legend kbd.pb{border-radius:50%;min-width:1.5em;text-align:center}
 .keyhint kbd{font:700 .9em var(--mono);padding:.15em .5em;border-radius:5px;background:#ffd23f;border:1px solid #b8921a;border-bottom-width:2px;color:#16181f}
-html:not(.touch) .keyhint:not([hidden]){display:block}
+html:not(.touch) .keyhint:not([hidden]){display:inline-block}
 @keyframes ghint{50%{transform:translateX(-50%) scale(1.06)}}
+@keyframes khp{50%{transform:scale(1.1)}}
 .count{position:absolute;inset:0;display:grid;place-items:center;font:700 clamp(40px,16cqw,150px)/1 var(--px);text-shadow:0 .6cqw 0 #16181f;pointer-events:none}
 .count.go{font-size:clamp(28px,9cqw,90px);color:var(--acc)}
 .tag{position:absolute;transform:translate(-50%,-100%);margin-top:-6px;background:#1d2130;color:#e8ebf3;font:clamp(9px,1.5cqw,13px)/1 var(--mono);padding:.4em .55em;border-radius:4px;white-space:nowrap;pointer-events:none}
@@ -329,14 +330,13 @@ html.play-lock,html.play-lock body{overflow:hidden;overscroll-behavior:none}
     <canvas id="screen" width="320" height="180" aria-label="Kart racing view"></canvas>
     <div class="hud" aria-live="polite">
       <div class="pos"><b id="place">4th<small>/4</small></b><span class="chip" id="lap">Build 1/3</span></div>
-      <div class="slot empty" id="slot">null</div>
+      <div class="slot empty" id="slot"><span id="slotT">null</span><span class="keyhint" id="keyhint" hidden>press <kbd>E</kbd></span></div>
       <div class="toast chip" id="toast" hidden></div>
       <canvas id="map" width="120" height="120" aria-label="Track map"></canvas>
       <div class="bl"><span class="chip" id="spd">0 req/s</span><span class="chip drift" id="drift" hidden>console.log</span><span class="chip ap" id="apchip" hidden>autopilot</span><span class="chip thr" id="thrchip" hidden>throttled 6×</span><span class="chip thr" id="throther" hidden></span><span class="chip try" id="trychip" hidden></span><span class="chip hid" id="hidchip" hidden></span><span class="chip z" id="zchip" hidden></span><span class="chip git" id="gitchip" hidden></span><span class="chip flt" id="fltchip" hidden></span><span class="chip nop" id="nopchip" hidden></span><span class="chip blur" id="blurchip" hidden></span></div>
       <div id="tags"></div>
       <div class="count" id="count" hidden></div>
       <div class="gohint" id="gohint" hidden>Tap <b>◀</b> or <b>▶</b> to start driving</div>
-      <div class="keyhint" id="keyhint" hidden>Press <kbd>E</kbd> to use item</div>
       <div class="splash" id="splash" aria-hidden="true"></div>
       <div class="menu" id="menu" hidden role="menu"><ul><li>Back</li><li>Reload</li><li class="slow">Slow down</li><li>Inspect</li></ul></div>
     </div>
@@ -355,7 +355,7 @@ html.play-lock,html.play-lock body{overflow:hidden;overscroll-behavior:none}
     <div class="title" id="title">
       <div class="card">
         <h2>Web Dev Racer</h2>
-        <p id="ttlTrack">Build 0.9.27 · Localhost Loop · 3 laps</p>
+        <p id="ttlTrack">Build 1.0.0 · Localhost Loop · 3 laps</p>
         <div class="pick" id="pick" role="radiogroup" aria-label="Choose your cursor"></div>
         <div class="lvl"><span class="lvlbl" id="lvlbl">CPUs deploy to</span>
           <div class="lvseg" id="lvseg" role="radiogroup" aria-labelledby="lvlbl"><button data-v="0" role="radio" aria-checked="false">dev</button><button data-v="1" role="radio" aria-checked="true">staging</button><button data-v="2" role="radio" aria-checked="false">prod</button><button data-v="3" role="radio" aria-checked="false">Friday deploy</button></div>
@@ -2754,7 +2754,7 @@ function hud() {
   if (rl > 0) { text = ITEMS[ROLL[Math.floor(performance.now() / 70) % ROLL.length]].code; cls = 'slot spin'; }
   else if (item) { text = ITEMS[item].code; cls = 'slot'; }
   else { text = 'null'; cls = 'slot empty'; }
-  if (text !== slotText) { if (rl > 0) Sound.tick(); s.textContent = text; slotText = text; }
+  if (text !== slotText) { if (rl > 0) Sound.tick(); $('slotT').textContent = text; slotText = text; }
   if (s.className !== cls) s.className = cls;
 }
 
@@ -3030,7 +3030,7 @@ function setPadMode(on) {
   if (on === padMode) return;
   padMode = on;
   document.documentElement.classList.toggle('pad', on);
-  $('keyhint').innerHTML = on ? 'Press <kbd class="pb">X</kbd> to use item' : 'Press <kbd>E</kbd> to use item';
+  $('keyhint').innerHTML = on ? 'press <kbd class="pb">X</kbd>' : 'press <kbd>E</kbd>';
   if (big) requestAnimationFrame(layoutBig);
 }
 function rumble(ms, strong, weak) {
@@ -3793,7 +3793,7 @@ const LAB_ALL = 0xFFFFE; // items 1..19
 let labMask = LAB_ALL;
 try { const v = parseInt(localStorage.getItem('wdr.items'), 10); if (v >= 0 && v <= LAB_ALL) labMask = (v === 0xFFFE || v === 0x1FFFE || v === 0x3FFFE || v === 0x7FFFE) ? LAB_ALL : v & LAB_ALL; } catch {} // older builds' "all on" (before items 16–19) is still all on
 const labCount = () => { let n = 0; for (let i = 1; i <= NITEMS; i++) if (labMask & (1 << i)) n++; return n; };
-const trackTitle = () => `Build 0.9.27 · ${curDef ? curDef.name : ''} · 3 laps · CPUs on ${LEVELS[cpuLevel].name}` + (labMask === LAB_ALL ? '' : ` · Lab: ${labCount()} of ${NITEMS} power-ups`);
+const trackTitle = () => `Build 1.0.0 · ${curDef ? curDef.name : ''} · 3 laps · CPUs on ${LEVELS[cpuLevel].name}` + (labMask === LAB_ALL ? '' : ` · Lab: ${labCount()} of ${NITEMS} power-ups`);
 let curDef = null;
 function labApply() {
   if (wasm) wasm.setItemMask(labMask);

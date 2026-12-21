@@ -643,7 +643,7 @@ function updateKart(k: i32, input: i32, pressed: i32): void {
   if (kt.boost > 0) kt.boost--;
   if (kt.invinc > 0) kt.invinc--;
   if (kt.heavy > 0) kt.heavy--;
-  if (kt.throttle > 0) kt.throttle--;
+  if (kt.throttle > 0 && kt.respawn == 0 && kt.flt == 0) kt.throttle--; // "Slow down" only runs while they're actually driving
   if (kt.guard > 0) { kt.guard--; if (kt.guard == 0) emit(E_FINALLY, k, 0, 0); }
   if (kt.hidden > 0) { kt.hidden--; if (kt.hidden == 0) emit(E_SHOWN, k, 0, 0); }
   if (kt.ztop > 0) { kt.ztop--; if (kt.ztop == 0) emit(E_ZDONE, k, 0, 0); }
@@ -1731,6 +1731,7 @@ function updateBoxes(): void {
       if (checked) {
         if (!free) continue; // hands full: drive through it and leave it checked
         unchecked(boxOff[i] = BOX_OFF);
+        if (k == 0) unchecked(boxLock[i] = 60); // you're still inside it next tick: no "unchecked" buzz for your own claim
         burst(bx, by, heightAt(bx, by) + 4, k == 0 ? 12 : 6, rgb(80, 220, 120));
         if (itemMask != 0) {
           kt.roulette = 70;

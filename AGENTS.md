@@ -1,7 +1,7 @@
 # AGENTS.md — Web Dev Racer
 
 Notes for whoever (human or AI agent) picks this project up next. Read this first, then `README.md`
-for the player-facing description. Current build: **0.9.27**.
+for the player-facing description. Current build: **1.0.0**.
 
 ## What this is
 
@@ -219,9 +219,9 @@ the minimap, pads, box rows, pit/respawn and that CPUs can finish all 3 laps (au
 
 ### Bump the version
 
-`sed -i 's/Build 0\.9\.27/Build 0.9.28/g' src/index.html` (it's in the header blurb, the initial
+`sed -i 's/Build 1\.0\.0/Build 1.0.1/g' src/index.html` (it's in the header blurb, the initial
 `#ttlTrack` text and `trackTitle()`), then the README title. The README has no changelog; if a change alters how the game is played (controls, a power-up, difficulty, a track, a query param), update the matching README section instead.
-`package.json`'s version (1.0.0) is not kept in sync.
+`package.json`'s `version` is not kept in sync (it just happens to be 1.0.0 too).
 
 ## Testing
 
@@ -252,9 +252,11 @@ performance) and real human driving; the difficulty numbers come from a sped-up 
 | Script | Checks | Healthy output |
 |---|---|---|
 | `rivals927.py` | rival engine sounds: silent in the countdown, audible near, far ones quieter, pan matches the side of the screen the rival is drawn on, Doppler both ways, sound off mutes | all `ok`, exit 0 |
+| `box928.py` | claiming a box is not followed by the "unchecked" buzz for the same box | all `ok`, exit 0 |
+| `slow929.py` | right-click "Slow down" is not used up while the target is held, respawning or floating | all `ok`, exit 0 |
 | **`gamepad925.py`** | **CI (asserts):** a fake standard pad (stubbed `navigator.getGamepads`) starts a race with A, drives, steers in proportion, uses an item with X, swaps the hint and legend to pad glyphs, View toggles autopilot, results card ignores a press in its first 700 ms then A races again, a key press returns to keyboard mode | all `ok`, exit 0 |
 | **`smoke.py`** | **CI gate (asserts):** bundled fonts load, no requests to other hosts, race starts, 4 tracks × 15 s, every power-up used once, no page errors | all `ok`, exit 0 |
-| `keyhint920.py` | Desktop "Press E to use item" sign (`#keyhint`): shows when holding an item, gone after 3 key uses, never on touch | `[True, True, True, False]`; phone/iPad never |
+| `keyhint920.py` | Desktop "press E" tag in the item slot (`#keyhint`): shows when holding an item, gone after 3 key uses, never on touch | `[True, True, True, False]`; phone/iPad never |
 | `flow9.py` | Intro, skip, title, a race starts | `racing tick … speed 3.3`, `no errors` |
 | `flow93.py` | Full-screen flow on phone sizes, pads | pads present, `no errors` |
 | `desk97.py` | Desktop auto full screen, legend, Esc, F, E uses item | `item before/after E: 1 0` |
