@@ -1,4 +1,4 @@
-# Web Dev Racer — build 0.9.26
+# Web Dev Racer — build 0.9.27
 
 > Picking this project up to work on it? Start with **[AGENTS.md](AGENTS.md)**: architecture, recipes (adding a power-up or track), tests in `tests/`, and the design decisions so far.
 
@@ -70,6 +70,9 @@ It applies mid-race. From the console: `hmr.wasm.setItemMask(mask)` (bit n = ite
 | `?intro=0` | Skips the opening cutscene (also `off`, `?skipintro`, `?nointro`). |
 | `?res=low` | Forces the render size: `low` / `med` / `high` (or 0 to 2). |
 | `?cpu=dev` | Sets the difficulty: `dev`, `staging`, `prod`, `friday` (or 0 to 3). |
+
+**Sound.** Your engine, the three rivals' engines (each cursor has its own pitch, they're panned to where the rival is,
+fade with distance and drop in pitch as they zoom past), item sounds, the waterfalls, and a new drum and bass track every race.
 
 **Saved in the browser** (`localStorage`, no cookies, no expiry): difficulty, the Power-up lab's item list, resolution, and how many times the
 "Press E to use item" hint has shown. Resolution defaults to what suits the screen (320×180 up to 1280×720).
@@ -165,7 +168,3 @@ or `makeProf` to build one from the lap), the land around it (`nat`), kicker ram
 (`pit`, `pitAt: [u, lateral]`, or `null`), landmarks (`monuments`, keys of `MONUMENTS`), optional `trees`, water
 (`level`, `dry`, `flows`, `ducks`, `curtain`), zones to keep clear (`clear`), a `music` style, and a theme.
 The builder does the rest. The world is `WORLD` × `WORLD` and must match `TEX` in `assembly/index.ts`.
-
-## Next
-
-Sound for the rivals' engines.

@@ -119,7 +119,7 @@ header p{margin:0;max-width:64ch;font-size:17px;opacity:.92}
 </style>
 <header>
   <h1>Web Dev Racer</h1>
-  <p>Build 0.9.26: race as a cursor riding a computer mouse. Pick Arrow, Pointer, I-beam or Grab, each with a power-up of its own, down giant scrollbars through a wireframe web page, a pyramid of callbacks, a mountain of commits or a pair of waterfalls, past huge HTML, JS and CSS landmarks, to brand-new drum and bass every race. WebAssembly runs the race and draws every pixel.</p>
+  <p>Build 0.9.27: race as a cursor riding a computer mouse. Pick Arrow, Pointer, I-beam or Grab, each with a power-up of its own, down giant scrollbars through a wireframe web page, a pyramid of callbacks, a mountain of commits or a pair of waterfalls, past huge HTML, JS and CSS landmarks, to brand-new drum and bass every race. WebAssembly runs the race and draws every pixel.</p>
 </header>
 
 <style>
@@ -355,7 +355,7 @@ html.play-lock,html.play-lock body{overflow:hidden;overscroll-behavior:none}
     <div class="title" id="title">
       <div class="card">
         <h2>Web Dev Racer</h2>
-        <p id="ttlTrack">Build 0.9.26 · Localhost Loop · 3 laps</p>
+        <p id="ttlTrack">Build 0.9.27 · Localhost Loop · 3 laps</p>
         <div class="pick" id="pick" role="radiogroup" aria-label="Choose your cursor"></div>
         <div class="lvl"><span class="lvlbl" id="lvlbl">CPUs deploy to</span>
           <div class="lvseg" id="lvseg" role="radiogroup" aria-labelledby="lvlbl"><button data-v="0" role="radio" aria-checked="false">dev</button><button data-v="1" role="radio" aria-checked="true">staging</button><button data-v="2" role="radio" aria-checked="false">prod</button><button data-v="3" role="radio" aria-checked="false">Friday deploy</button></div>
@@ -1755,7 +1755,7 @@ function image() {
 // ================================================================ sound
 // Everything is synthesised with the Web Audio API: no audio files.
 const Sound = (() => {
-  let ac = null, master, musicBus, sfxBus, leadBus, echo, room, hall, roarG, style = 'jungle', noiseBuf, eng, song = null, timer = 0, step = 0, nextT = 0, tempo = 1, playing = false;
+  let ac = null, master, musicBus, sfxBus, leadBus, echo, room, hall, roarG, style = 'jungle', noiseBuf, eng, rivals = [], song = null, timer = 0, step = 0, nextT = 0, tempo = 1, playing = false;
   let cine = false, fadeTok = 0; // cine: the intro is playing, so sound effects play outside a race
   const pulse = {};
   const mtof = m => 440 * 2 ** ((m - 69) / 12);
@@ -1820,6 +1820,7 @@ const Sound = (() => {
           pulse[duty] = ac.createPeriodicWave(re, im);
         }
         eng = engineNodes();
+        rivals = [1, 2, 3].map(() => engineNodes(true));
         volumes();
       }
       if (ac.state !== 'running') ac.resume().catch(() => {});
@@ -1864,14 +1865,16 @@ const Sound = (() => {
   const seq = (t, notes, gap, opts) => notes.forEach((m, i) => tone(t + i * gap, mtof(m), gap * 1.6, opts));
 
   // ---- engine: two detuned oscillators through a low-pass filter, pitched by speed
-  function engineNodes() {
+  function engineNodes(panned = false) {
     const o1 = ac.createOscillator(), o2 = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain();
     o1.type = 'sawtooth'; o2.type = 'square';
     f.type = 'lowpass'; f.frequency.value = 400; f.Q.value = 2;
     g.gain.value = 0;
-    o1.connect(f); o2.connect(f); f.connect(g); g.connect(sfxBus);
+    o1.connect(f); o2.connect(f); f.connect(g);
+    let pan = null;
+    if (panned && ac.createStereoPanner) { pan = ac.createStereoPanner(); g.connect(pan); pan.connect(sfxBus); } else g.connect(sfxBus);
     o1.start(); o2.start();
-    return { o1, o2, f, g };
+    return { o1, o2, f, g, pan, dist: -1, dop: 1 };
   }
   function engine(speed, boosting, on) {
     if (!ac) return;
@@ -1881,6 +1884,31 @@ const Sound = (() => {
     eng.o2.frequency.setTargetAtTime(f * 0.502, t, 0.06);
     eng.f.frequency.setTargetAtTime(250 + s * 700 + (boosting ? 500 : 0), t, 0.08);
     eng.g.gain.setTargetAtTime(on && st.sound ? 0.045 + s * 0.035 : 0, t, 0.12);
+  }
+
+  // ---- rival engines: the same voice as yours, panned to where each rival is, quieter with distance, and pitched up
+  // as they close in and down as they pull away (a cartoon Doppler shift, so a kart zooming past goes "neeeoww").
+  // Each cursor has its own pitch, so you can tell who's behind you. Called once a frame with each rival's speed,
+  // distance, side (-1 left .. 1 right) and whether it's on the track.
+  const RIVAL_PITCH = [1.0, 1.14, 0.86, 1.3];   // by cursor: Arrow, Pointer, I-beam, Grab
+  function rivalEngines(list) {
+    if (!ac || !rivals.length) return;
+    const t = ac.currentTime;
+    list.forEach((r, i) => {
+      const v = rivals[i]; if (!v) return;
+      if (!r || !r.on || !st.sound) { v.g.gain.setTargetAtTime(0, t, 0.15); v.dist = -1; return; }
+      // closing speed in world units per frame, from how the distance changed since last frame
+      const close = v.dist < 0 ? 0 : v.dist - r.dist;
+      v.dist = r.dist;
+      v.dop += (Math.max(0.82, Math.min(1.2, 1 + close * 0.045)) - v.dop) * 0.15;
+      const s = Math.min(1.4, Math.abs(r.speed) / 3.4), f = (48 + s * 70 + (r.boost ? 30 : 0)) * RIVAL_PITCH[r.char & 3] * v.dop;
+      const near = 1 / (1 + (r.dist / 55) ** 2);       // full volume alongside, about a fifth at 110 units, silent far away
+      v.o1.frequency.setTargetAtTime(f, t, 0.05);
+      v.o2.frequency.setTargetAtTime(f * 0.497, t, 0.05);
+      v.f.frequency.setTargetAtTime(200 + s * 600 + near * 400, t, 0.08);  // farther away sounds duller
+      v.g.gain.setTargetAtTime(r.dist > 420 ? 0 : (0.014 + Math.min(1, s) * 0.022) * near, t, 0.1);   // under yours (0.045 to 0.09), even three at once
+      if (v.pan) v.pan.pan.setTargetAtTime(Math.max(-0.9, Math.min(0.9, r.side)), t, 0.06);
+    });
   }
 
   // ---- the music generator: jungle / drum and bass, late-90s racing-game style
@@ -2308,7 +2336,8 @@ const Sound = (() => {
   function shuffle() { song = makeSong(); if (playing) startMusic(); return song; }
 
   return {
-    init, volumes, engine, startMusic, stopMusic, shuffle,
+    init, volumes, engine, rivalEngines, startMusic, stopMusic, shuffle,
+    rivalState: () => rivals.map(v => ({ gain: v.g.gain.value, freq: v.o1.frequency.value, pan: v.pan ? v.pan.pan.value : 0, dop: v.dop })), // for tests
     newSong: (st = 'jungle') => { style = st; return (song = makeSong()); },
     roar(v) { if (ac && roarG) roarG.gain.setTargetAtTime(st.sound && live ? v * 0.2 : 0, ac.currentTime, 0.25); },
     splash: () => sfx(t => {
@@ -2436,6 +2465,17 @@ function setTag(k, mode) {
   else if (mode === 'flt') e.t.textContent = 'float: left';
   else if (mode === 'nop') e.t.textContent = 'pointer-events: none';
   else if (mode === 'tag') { e.t.innerHTML = ''; const b = document.createElement('b'); b.textContent = 'cursor'; const i = document.createElement('i'); i.textContent = ': ' + ch(k).css; e.t.append(b, i); }
+}
+// where each rival is relative to you, for its engine sound (see Sound.rivalEngines)
+function rivalSound(racing) {
+  const x0 = wasm.kX(0), y0 = wasm.kY(0), a = wasm.kAng(0), ca = Math.cos(a), sa = Math.sin(a), list = [];
+  for (let k = 1; k < 4; k++) {
+    const dx = wasm.kX(k) - x0, dy = wasm.kY(k) - y0, dist = Math.hypot(dx, dy);
+    const lat = -dx * sa + dy * ca;                 // + is to your right
+    list.push({ on: racing && wasm.kRespawn(k) === 0 && wasm.kHidden(k) === 0, speed: wasm.kSpeed(k), boost: wasm.kBoost(k) > 0,
+      char: wasm.kChar(k), dist, side: dist > 1 ? (lat / dist) * Math.min(1, dist / 30) : 0 });
+  }
+  Sound.rivalEngines(list);
 }
 function placeTags() {
   const w = RW, h = RH, ov = new Float32Array(mem.buffer, wasm.overlayPtr(), 16);
@@ -3110,7 +3150,8 @@ function frame(now) {
     if (lvl > lastDrift) Sound.spark(lvl);
     lastDrift = lvl;
     Sound.engine(wasm.kSpeed(0), wasm.kBoost(0) > 0, racing && !wasm.kDone(0));
-  } else Sound.engine(0, false, false);
+    rivalSound(racing);
+  } else { Sound.engine(0, false, false); Sound.rivalEngines([null, null, null]); }
   if (frames % 3 === 0) { hud(); radioTick(); waterTick(); }
   if (frames++ % 8 === 0) perf();
   const tnow = performance.now();
@@ -3752,7 +3793,7 @@ const LAB_ALL = 0xFFFFE; // items 1..19
 let labMask = LAB_ALL;
 try { const v = parseInt(localStorage.getItem('wdr.items'), 10); if (v >= 0 && v <= LAB_ALL) labMask = (v === 0xFFFE || v === 0x1FFFE || v === 0x3FFFE || v === 0x7FFFE) ? LAB_ALL : v & LAB_ALL; } catch {} // older builds' "all on" (before items 16–19) is still all on
 const labCount = () => { let n = 0; for (let i = 1; i <= NITEMS; i++) if (labMask & (1 << i)) n++; return n; };
-const trackTitle = () => `Build 0.9.26 · ${curDef ? curDef.name : ''} · 3 laps · CPUs on ${LEVELS[cpuLevel].name}` + (labMask === LAB_ALL ? '' : ` · Lab: ${labCount()} of ${NITEMS} power-ups`);
+const trackTitle = () => `Build 0.9.27 · ${curDef ? curDef.name : ''} · 3 laps · CPUs on ${LEVELS[cpuLevel].name}` + (labMask === LAB_ALL ? '' : ` · Lab: ${labCount()} of ${NITEMS} power-ups`);
 let curDef = null;
 function labApply() {
   if (wasm) wasm.setItemMask(labMask);

@@ -1,19 +1,41 @@
+# Dependabot version updates. Security updates are separate and ignore `cooldown`, so security fixes still arrive at once.
+#
+# Why a cooldown here when bunfig.toml already has `minimumReleaseAge`:
+#   - bunfig.toml only guards `bun add` / `bun update` run by a person or an agent. Dependabot picks its own
+#     versions, and CI installs with `--frozen-lockfile`, so Bun's age check never gets a say in a Dependabot PR.
+#   - Bun doesn't manage GitHub Actions or pip at all.
+# Keep `default-days` equal to `minimumReleaseAge` in bunfig.toml (7 days).
 version: 2
 updates:
-  # Keeps the pinned actions in .github/workflows up to date.
-  - package-ecosystem: github-actions
-    directory: /
+  # The only runtime dependency is AssemblyScript (build tool). package.json + bun.lock.
+  - package-ecosystem: "bun"
+    directory: "/"
     schedule:
-      interval: weekly
+      interval: "weekly"
+      day: "monday"
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+    open-pull-requests-limit: 3
+
+  # The SHA-pinned actions in .github/workflows. Dependabot rewrites the SHA and the `# vX.Y.Z` comment on the same line.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    cooldown:
+      default-days: 7
     groups:
       actions:
-        patterns: ["*"]
+        patterns:
+          - "*"
 
-  # pnpm projects use the "npm" ecosystem.
-  - package-ecosystem: bun
-    directory: /
+  # Playwright for the smoke test (tests/requirements.txt, pinned with ==).
+  - package-ecosystem: "pip"
+    directory: "/tests"
     schedule:
-      interval: weekly
-    groups:
-      dev-dependencies:
-        dependency-type: development
+      interval: "weekly"
+      day: "monday"
+    cooldown:
+      default-days: 7
