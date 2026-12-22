@@ -119,7 +119,7 @@ header p{margin:0;max-width:64ch;font-size:17px;opacity:.92}
 </style>
 <header>
   <h1>Web Dev Racer</h1>
-  <p>Build 0.9.26: race as a cursor riding a computer mouse. Pick Arrow, Pointer, I-beam or Grab, each with a power-up of its own, down giant scrollbars through a wireframe web page, a pyramid of callbacks, a mountain of commits or a pair of waterfalls, past huge HTML, JS and CSS landmarks, to brand-new drum and bass every race. WebAssembly runs the race and draws every pixel.</p>
+  <p>Build 1.0.0: race as a cursor riding a computer mouse. Pick Arrow, Pointer, I-beam or Grab, each with a power-up of its own, down giant scrollbars through a wireframe web page, a pyramid of callbacks, a mountain of commits or a pair of waterfalls, past huge HTML, JS and CSS landmarks, to brand-new drum and bass every race. WebAssembly runs the race and draws every pixel.</p>
 </header>
 
 <style>
@@ -162,9 +162,9 @@ header p{margin:0;max-width:64ch;font-size:17px;opacity:.92}
 .touch .gohint{display:block}
 .win.big.ovl .gohint{bottom:13%}
 .gohint[hidden]{display:none!important}
-/* desktop only: tells you the key for the item you're holding, until you've used a few */
-.keyhint{display:none;position:absolute;left:50%;bottom:11%;transform:translateX(-50%);z-index:5;padding:.5em .9em;border-radius:12px;background:rgba(14,18,32,.82);border:2px solid #ffd23f;color:#fff;font:700 clamp(13px,2.4cqw,20px)/1.25 "DM Sans",system-ui,sans-serif;white-space:nowrap;pointer-events:none;animation:ghint 1s ease-in-out infinite}
-html.pad .keyhint:not([hidden]){display:block}
+/* desktop and gamepad: sits in the item slot next to the power-up's name, tells you the key until you've used a few items */
+.keyhint{display:none;margin-left:.8em;padding:.05em .45em;border-radius:6px;background:rgba(255,210,63,.16);color:#fff;font:700 .8em "DM Sans",system-ui,sans-serif;vertical-align:middle;animation:khp 1s ease-in-out infinite}
+html.pad .keyhint:not([hidden]){display:inline-block}
 .keyhint kbd.pb{border-radius:50%;padding:.1em .45em;background:#3b82f6;border-color:#1d4ed8;color:#fff}
 html.pad .pads,html.pad .touchnote{display:none!important}
 html.pad .gohint{display:none!important}
@@ -174,8 +174,9 @@ html.pad .win.big #padlegend{display:flex}
 .padnote{margin:.6em 0 0;font:600 13px/1.3 "DM Sans",system-ui,sans-serif;opacity:.8}
 .legend kbd.pb{border-radius:50%;min-width:1.5em;text-align:center}
 .keyhint kbd{font:700 .9em var(--mono);padding:.15em .5em;border-radius:5px;background:#ffd23f;border:1px solid #b8921a;border-bottom-width:2px;color:#16181f}
-html:not(.touch) .keyhint:not([hidden]){display:block}
+html:not(.touch) .keyhint:not([hidden]){display:inline-block}
 @keyframes ghint{50%{transform:translateX(-50%) scale(1.06)}}
+@keyframes khp{50%{transform:scale(1.1)}}
 .count{position:absolute;inset:0;display:grid;place-items:center;font:700 clamp(40px,16cqw,150px)/1 var(--px);text-shadow:0 .6cqw 0 #16181f;pointer-events:none}
 .count.go{font-size:clamp(28px,9cqw,90px);color:var(--acc)}
 .tag{position:absolute;transform:translate(-50%,-100%);margin-top:-6px;background:#1d2130;color:#e8ebf3;font:clamp(9px,1.5cqw,13px)/1 var(--mono);padding:.4em .55em;border-radius:4px;white-space:nowrap;pointer-events:none}
@@ -329,14 +330,13 @@ html.play-lock,html.play-lock body{overflow:hidden;overscroll-behavior:none}
     <canvas id="screen" width="320" height="180" aria-label="Kart racing view"></canvas>
     <div class="hud" aria-live="polite">
       <div class="pos"><b id="place">4th<small>/4</small></b><span class="chip" id="lap">Build 1/3</span></div>
-      <div class="slot empty" id="slot">null</div>
+      <div class="slot empty" id="slot"><span id="slotT">null</span><span class="keyhint" id="keyhint" hidden>press <kbd>E</kbd></span></div>
       <div class="toast chip" id="toast" hidden></div>
       <canvas id="map" width="120" height="120" aria-label="Track map"></canvas>
       <div class="bl"><span class="chip" id="spd">0 req/s</span><span class="chip drift" id="drift" hidden>console.log</span><span class="chip ap" id="apchip" hidden>autopilot</span><span class="chip thr" id="thrchip" hidden>throttled 6×</span><span class="chip thr" id="throther" hidden></span><span class="chip try" id="trychip" hidden></span><span class="chip hid" id="hidchip" hidden></span><span class="chip z" id="zchip" hidden></span><span class="chip git" id="gitchip" hidden></span><span class="chip flt" id="fltchip" hidden></span><span class="chip nop" id="nopchip" hidden></span><span class="chip blur" id="blurchip" hidden></span></div>
       <div id="tags"></div>
       <div class="count" id="count" hidden></div>
       <div class="gohint" id="gohint" hidden>Tap <b>◀</b> or <b>▶</b> to start driving</div>
-      <div class="keyhint" id="keyhint" hidden>Press <kbd>E</kbd> to use item</div>
       <div class="splash" id="splash" aria-hidden="true"></div>
       <div class="menu" id="menu" hidden role="menu"><ul><li>Back</li><li>Reload</li><li class="slow">Slow down</li><li>Inspect</li></ul></div>
     </div>
@@ -355,7 +355,7 @@ html.play-lock,html.play-lock body{overflow:hidden;overscroll-behavior:none}
     <div class="title" id="title">
       <div class="card">
         <h2>Web Dev Racer</h2>
-        <p id="ttlTrack">Build 0.9.26 · Localhost Loop · 3 laps</p>
+        <p id="ttlTrack">Build 1.0.0 · Localhost Loop · 3 laps</p>
         <div class="pick" id="pick" role="radiogroup" aria-label="Choose your cursor"></div>
         <div class="lvl"><span class="lvlbl" id="lvlbl">CPUs deploy to</span>
           <div class="lvseg" id="lvseg" role="radiogroup" aria-labelledby="lvlbl"><button data-v="0" role="radio" aria-checked="false">dev</button><button data-v="1" role="radio" aria-checked="true">staging</button><button data-v="2" role="radio" aria-checked="false">prod</button><button data-v="3" role="radio" aria-checked="false">Friday deploy</button></div>
@@ -1755,7 +1755,7 @@ function image() {
 // ================================================================ sound
 // Everything is synthesised with the Web Audio API: no audio files.
 const Sound = (() => {
-  let ac = null, master, musicBus, sfxBus, leadBus, echo, room, hall, roarG, style = 'jungle', noiseBuf, eng, song = null, timer = 0, step = 0, nextT = 0, tempo = 1, playing = false;
+  let ac = null, master, musicBus, sfxBus, leadBus, echo, room, hall, roarG, style = 'jungle', noiseBuf, eng, rivals = [], song = null, timer = 0, step = 0, nextT = 0, tempo = 1, playing = false;
   let cine = false, fadeTok = 0; // cine: the intro is playing, so sound effects play outside a race
   const pulse = {};
   const mtof = m => 440 * 2 ** ((m - 69) / 12);
@@ -1820,6 +1820,7 @@ const Sound = (() => {
           pulse[duty] = ac.createPeriodicWave(re, im);
         }
         eng = engineNodes();
+        rivals = [1, 2, 3].map(() => engineNodes(true));
         volumes();
       }
       if (ac.state !== 'running') ac.resume().catch(() => {});
@@ -1864,14 +1865,16 @@ const Sound = (() => {
   const seq = (t, notes, gap, opts) => notes.forEach((m, i) => tone(t + i * gap, mtof(m), gap * 1.6, opts));
 
   // ---- engine: two detuned oscillators through a low-pass filter, pitched by speed
-  function engineNodes() {
+  function engineNodes(panned = false) {
     const o1 = ac.createOscillator(), o2 = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain();
     o1.type = 'sawtooth'; o2.type = 'square';
     f.type = 'lowpass'; f.frequency.value = 400; f.Q.value = 2;
     g.gain.value = 0;
-    o1.connect(f); o2.connect(f); f.connect(g); g.connect(sfxBus);
+    o1.connect(f); o2.connect(f); f.connect(g);
+    let pan = null;
+    if (panned && ac.createStereoPanner) { pan = ac.createStereoPanner(); g.connect(pan); pan.connect(sfxBus); } else g.connect(sfxBus);
     o1.start(); o2.start();
-    return { o1, o2, f, g };
+    return { o1, o2, f, g, pan, dist: -1, dop: 1 };
   }
   function engine(speed, boosting, on) {
     if (!ac) return;
@@ -1881,6 +1884,31 @@ const Sound = (() => {
     eng.o2.frequency.setTargetAtTime(f * 0.502, t, 0.06);
     eng.f.frequency.setTargetAtTime(250 + s * 700 + (boosting ? 500 : 0), t, 0.08);
     eng.g.gain.setTargetAtTime(on && st.sound ? 0.045 + s * 0.035 : 0, t, 0.12);
+  }
+
+  // ---- rival engines: the same voice as yours, panned to where each rival is, quieter with distance, and pitched up
+  // as they close in and down as they pull away (a cartoon Doppler shift, so a kart zooming past goes "neeeoww").
+  // Each cursor has its own pitch, so you can tell who's behind you. Called once a frame with each rival's speed,
+  // distance, side (-1 left .. 1 right) and whether it's on the track.
+  const RIVAL_PITCH = [1.0, 1.14, 0.86, 1.3];   // by cursor: Arrow, Pointer, I-beam, Grab
+  function rivalEngines(list) {
+    if (!ac || !rivals.length) return;
+    const t = ac.currentTime;
+    list.forEach((r, i) => {
+      const v = rivals[i]; if (!v) return;
+      if (!r || !r.on || !st.sound) { v.g.gain.setTargetAtTime(0, t, 0.15); v.dist = -1; return; }
+      // closing speed in world units per frame, from how the distance changed since last frame
+      const close = v.dist < 0 ? 0 : v.dist - r.dist;
+      v.dist = r.dist;
+      v.dop += (Math.max(0.82, Math.min(1.2, 1 + close * 0.045)) - v.dop) * 0.15;
+      const s = Math.min(1.4, Math.abs(r.speed) / 3.4), f = (48 + s * 70 + (r.boost ? 30 : 0)) * RIVAL_PITCH[r.char & 3] * v.dop;
+      const near = 1 / (1 + (r.dist / 55) ** 2);       // full volume alongside, about a fifth at 110 units, silent far away
+      v.o1.frequency.setTargetAtTime(f, t, 0.05);
+      v.o2.frequency.setTargetAtTime(f * 0.497, t, 0.05);
+      v.f.frequency.setTargetAtTime(200 + s * 600 + near * 400, t, 0.08);  // farther away sounds duller
+      v.g.gain.setTargetAtTime(r.dist > 420 ? 0 : (0.014 + Math.min(1, s) * 0.022) * near, t, 0.1);   // under yours (0.045 to 0.09), even three at once
+      if (v.pan) v.pan.pan.setTargetAtTime(Math.max(-0.9, Math.min(0.9, r.side)), t, 0.06);
+    });
   }
 
   // ---- the music generator: jungle / drum and bass, late-90s racing-game style
@@ -2308,7 +2336,8 @@ const Sound = (() => {
   function shuffle() { song = makeSong(); if (playing) startMusic(); return song; }
 
   return {
-    init, volumes, engine, startMusic, stopMusic, shuffle,
+    init, volumes, engine, rivalEngines, startMusic, stopMusic, shuffle,
+    rivalState: () => rivals.map(v => ({ gain: v.g.gain.value, freq: v.o1.frequency.value, pan: v.pan ? v.pan.pan.value : 0, dop: v.dop })), // for tests
     newSong: (st = 'jungle') => { style = st; return (song = makeSong()); },
     roar(v) { if (ac && roarG) roarG.gain.setTargetAtTime(st.sound && live ? v * 0.2 : 0, ac.currentTime, 0.25); },
     splash: () => sfx(t => {
@@ -2436,6 +2465,17 @@ function setTag(k, mode) {
   else if (mode === 'flt') e.t.textContent = 'float: left';
   else if (mode === 'nop') e.t.textContent = 'pointer-events: none';
   else if (mode === 'tag') { e.t.innerHTML = ''; const b = document.createElement('b'); b.textContent = 'cursor'; const i = document.createElement('i'); i.textContent = ': ' + ch(k).css; e.t.append(b, i); }
+}
+// where each rival is relative to you, for its engine sound (see Sound.rivalEngines)
+function rivalSound(racing) {
+  const x0 = wasm.kX(0), y0 = wasm.kY(0), a = wasm.kAng(0), ca = Math.cos(a), sa = Math.sin(a), list = [];
+  for (let k = 1; k < 4; k++) {
+    const dx = wasm.kX(k) - x0, dy = wasm.kY(k) - y0, dist = Math.hypot(dx, dy);
+    const lat = -dx * sa + dy * ca;                 // + is to your right
+    list.push({ on: racing && wasm.kRespawn(k) === 0 && wasm.kHidden(k) === 0, speed: wasm.kSpeed(k), boost: wasm.kBoost(k) > 0,
+      char: wasm.kChar(k), dist, side: dist > 1 ? (lat / dist) * Math.min(1, dist / 30) : 0 });
+  }
+  Sound.rivalEngines(list);
 }
 function placeTags() {
   const w = RW, h = RH, ov = new Float32Array(mem.buffer, wasm.overlayPtr(), 16);
@@ -2714,7 +2754,7 @@ function hud() {
   if (rl > 0) { text = ITEMS[ROLL[Math.floor(performance.now() / 70) % ROLL.length]].code; cls = 'slot spin'; }
   else if (item) { text = ITEMS[item].code; cls = 'slot'; }
   else { text = 'null'; cls = 'slot empty'; }
-  if (text !== slotText) { if (rl > 0) Sound.tick(); s.textContent = text; slotText = text; }
+  if (text !== slotText) { if (rl > 0) Sound.tick(); $('slotT').textContent = text; slotText = text; }
   if (s.className !== cls) s.className = cls;
 }
 
@@ -2990,7 +3030,7 @@ function setPadMode(on) {
   if (on === padMode) return;
   padMode = on;
   document.documentElement.classList.toggle('pad', on);
-  $('keyhint').innerHTML = on ? 'Press <kbd class="pb">X</kbd> to use item' : 'Press <kbd>E</kbd> to use item';
+  $('keyhint').innerHTML = on ? 'press <kbd class="pb">X</kbd>' : 'press <kbd>E</kbd>';
   if (big) requestAnimationFrame(layoutBig);
 }
 function rumble(ms, strong, weak) {
@@ -3110,7 +3150,8 @@ function frame(now) {
     if (lvl > lastDrift) Sound.spark(lvl);
     lastDrift = lvl;
     Sound.engine(wasm.kSpeed(0), wasm.kBoost(0) > 0, racing && !wasm.kDone(0));
-  } else Sound.engine(0, false, false);
+    rivalSound(racing);
+  } else { Sound.engine(0, false, false); Sound.rivalEngines([null, null, null]); }
   if (frames % 3 === 0) { hud(); radioTick(); waterTick(); }
   if (frames++ % 8 === 0) perf();
   const tnow = performance.now();
@@ -3752,7 +3793,7 @@ const LAB_ALL = 0xFFFFE; // items 1..19
 let labMask = LAB_ALL;
 try { const v = parseInt(localStorage.getItem('wdr.items'), 10); if (v >= 0 && v <= LAB_ALL) labMask = (v === 0xFFFE || v === 0x1FFFE || v === 0x3FFFE || v === 0x7FFFE) ? LAB_ALL : v & LAB_ALL; } catch {} // older builds' "all on" (before items 16–19) is still all on
 const labCount = () => { let n = 0; for (let i = 1; i <= NITEMS; i++) if (labMask & (1 << i)) n++; return n; };
-const trackTitle = () => `Build 0.9.26 · ${curDef ? curDef.name : ''} · 3 laps · CPUs on ${LEVELS[cpuLevel].name}` + (labMask === LAB_ALL ? '' : ` · Lab: ${labCount()} of ${NITEMS} power-ups`);
+const trackTitle = () => `Build 1.0.0 · ${curDef ? curDef.name : ''} · 3 laps · CPUs on ${LEVELS[cpuLevel].name}` + (labMask === LAB_ALL ? '' : ` · Lab: ${labCount()} of ${NITEMS} power-ups`);
 let curDef = null;
 function labApply() {
   if (wasm) wasm.setItemMask(labMask);

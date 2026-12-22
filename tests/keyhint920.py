@@ -1,4 +1,4 @@
-# Desktop "Press E to use item" sign: shows while you hold an item, goes away after 3 key uses (remembered), never on touch.
+# Desktop "press E" tag next to the power-up name in the item slot: shows while you hold an item, goes away after 3 key uses (remembered), never on touch.
 import asyncio
 from playwright.async_api import async_playwright
 from _env import URL, CHROME, OUT
